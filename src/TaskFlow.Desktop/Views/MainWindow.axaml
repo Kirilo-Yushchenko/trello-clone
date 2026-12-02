@@ -15,8 +15,36 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <StackPanel Margin="24" Spacing="12">
+        <TextBlock Text="До виконання"
+                FontSize="20"
+                FontWeight="SemiBold" />
+
+       <ItemsControl ItemsSource="{Binding Cards}"
+              HorizontalAlignment="Left">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CardItem">
+                    <Border Padding="12"
+                            Margin="0,0,0,8"
+                            CornerRadius="8"
+                            BorderBrush="Gray"
+                            BorderThickness="1"
+                            MinWidth="240">
+                        <TextBlock Text="{Binding Title}" />
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBox Width="240"
+                HorizontalAlignment="Left"
+                PlaceholderText="Назва картки"
+                Text="{Binding NewCardTitle, Mode=TwoWay}" />
+
+        <Button Content="Додати картку"
+                HorizontalAlignment="Left"
+                Command="{Binding AddCardCommand}" />
+
+    </StackPanel>
 
 </Window>
