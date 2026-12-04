@@ -3,48 +3,90 @@
         xmlns:vm="using:TaskFlow.Desktop.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d"
+        d:DesignWidth="900"
+        d:DesignHeight="450"
         x:Class="TaskFlow.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="TaskFlow.Desktop">
+        Title="TaskFlow">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <StackPanel Margin="24" Spacing="12">
-        <TextBlock Text="До виконання"
-                FontSize="20"
-                FontWeight="SemiBold" />
+    <Grid Margin="24"
+          ColumnDefinitions="260,260,260"
+          ColumnSpacing="24">
 
-       <ItemsControl ItemsSource="{Binding Cards}"
-              HorizontalAlignment="Left">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:CardItem">
-                    <Border Padding="12"
-                            Margin="0,0,0,8"
-                            CornerRadius="8"
-                            BorderBrush="Gray"
-                            BorderThickness="1"
-                            MinWidth="240">
-                        <TextBlock Text="{Binding Title}" />
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <StackPanel Grid.Column="0" Spacing="12">
+            <TextBlock Text="До виконання"
+                       FontSize="20"
+                       FontWeight="SemiBold" />
 
-        <TextBox Width="240"
-                HorizontalAlignment="Left"
-                PlaceholderText="Назва картки"
-                Text="{Binding NewCardTitle, Mode=TwoWay}" />
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CardItem">
+                        <Border Padding="12" Margin="0,0,0,8"
+                                CornerRadius="8" BorderBrush="Gray"
+                                BorderThickness="1">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                <Button Content="У роботу"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToInProgressCommand}"
+                                        CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
-        <Button Content="Додати картку"
-                HorizontalAlignment="Left"
-                Command="{Binding AddCardCommand}" />
+            <TextBox PlaceholderText="Назва картки"
+                     Text="{Binding NewCardTitle, Mode=TwoWay}" />
+            <Button Content="Додати картку"
+                    Command="{Binding AddCardCommand}" />
+        </StackPanel>
 
-    </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="12">
+            <TextBlock Text="У роботі"
+                       FontSize="20"
+                       FontWeight="SemiBold" />
 
+            <ItemsControl ItemsSource="{Binding InProgressCards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CardItem">
+                        <Border Padding="12" Margin="0,0,0,8"
+                                CornerRadius="8" BorderBrush="Gray"
+                                BorderThickness="1">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                <Button Content="Завершити"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToDoneCommand}"
+                                        CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Spacing="12">
+            <TextBlock Text="Готово"
+                       FontSize="20"
+                       FontWeight="SemiBold" />
+
+            <ItemsControl ItemsSource="{Binding DoneCards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CardItem">
+                        <Border Padding="12" Margin="0,0,0,8"
+                                CornerRadius="8" BorderBrush="Gray"
+                                BorderThickness="1">
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+    </Grid>
 </Window>

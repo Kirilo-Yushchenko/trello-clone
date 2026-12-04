@@ -4,7 +4,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace TaskFlow.Desktop.ViewModels;
 
-public record CardItem(string Title);
+public sealed class CardItem(string title)
+{
+    public string Title { get; } = title;
+}
 
 public partial class MainViewModel : ViewModelBase
 {
@@ -14,6 +17,9 @@ public partial class MainViewModel : ViewModelBase
         new("Описати вимоги"),
         new("Перевірити збірку")
     };
+
+    public ObservableCollection<CardItem> InProgressCards { get; } = new();
+    public ObservableCollection<CardItem> DoneCards { get; } = new();
 
     [ObservableProperty]
     public partial string? NewCardTitle { get; set; } = "";
@@ -30,5 +36,23 @@ public partial class MainViewModel : ViewModelBase
 
         Cards.Add(new CardItem(title));
         NewCardTitle = "";
+    }
+
+    [RelayCommand]
+    private void MoveToInProgress(CardItem? card)
+    {
+        if (card is not null && Cards.Remove(card))
+        {
+            InProgressCards.Add(card);
+        }
+    }
+
+    [RelayCommand]
+    private void MoveToDone(CardItem? card)
+    {
+        if (card is not null && InProgressCards.Remove(card))
+        {
+            DoneCards.Add(card);
+        }
     }
 }
