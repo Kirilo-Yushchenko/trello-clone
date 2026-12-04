@@ -6,7 +6,10 @@ using CommunityToolkit.Mvvm.Input;
 namespace TaskFlow.Desktop.ViewModels;
 
 public sealed class CardItem(string title, DateTimeOffset? dueAtUtc = null)
+    : ObservableObject
 {
+    private bool _isOverdue;
+
     public string Title { get; } = title;
     public DateTimeOffset? DueAtUtc { get; } = dueAtUtc;
     public bool HasDueDate => DueAtUtc.HasValue;
@@ -14,6 +17,17 @@ public sealed class CardItem(string title, DateTimeOffset? dueAtUtc = null)
     public string DueDateLabel => DueAtUtc is { } dueAt
         ? $"До {dueAt.ToLocalTime():dd.MM.yyyy HH:mm}"
         : "";
+
+    public bool IsOverdue
+    {
+        get => _isOverdue;
+        private set => SetProperty(ref _isOverdue, value);
+    }
+
+    internal void UpdateOverdueStatus(DateTimeOffset now, bool isCompleted = false)
+    {
+        IsOverdue = !isCompleted && DueAtUtc is { } dueAt && dueAt < now;
+    }
 }
 
 public partial class MainViewModel : ViewModelBase
@@ -42,6 +56,21 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string FormError { get; set; } = "";
+
+    internal void RefreshOverdueStatuses()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        foreach (var card in Cards)
+        {
+            card.UpdateOverdueStatus(now);
+        }
+
+        foreach (var card in InProgressCards)
+        {
+            card.UpdateOverdueStatus(now);
+        }
+    }
 
     [RelayCommand]
     private void AddCard()
@@ -79,7 +108,9 @@ public partial class MainViewModel : ViewModelBase
                 TimeZoneInfo.ConvertTimeToUtc(localDeadline, localZone));
         }
 
-        Cards.Add(new CardItem(title, dueAtUtc));
+        var card = new CardItem(title, dueAtUtc);
+        card.UpdateOverdueStatus(DateTimeOffset.UtcNow);
+        Cards.Add(card);
 
         NewCardTitle = "";
         SetDueDate = false;
@@ -101,6 +132,7 @@ public partial class MainViewModel : ViewModelBase
     {
         if (card is not null && InProgressCards.Remove(card))
         {
+            card.UpdateOverdueStatus(DateTimeOffset.UtcNow, isCompleted: true);
             DoneCards.Add(card);
         }
     }

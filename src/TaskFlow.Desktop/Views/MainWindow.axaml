@@ -36,6 +36,9 @@
                                     <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding DueDateLabel}"
                                                IsVisible="{Binding HasDueDate}" />
+                                    <TextBlock Text="Прострочено"
+                                               Foreground="Tomato"
+                                               IsVisible="{Binding IsOverdue}" />
                                     <Button Content="У роботу"
                                             Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToInProgressCommand}"
                                             CommandParameter="{Binding}" />
@@ -80,6 +83,9 @@
                                     <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding DueDateLabel}"
                                                IsVisible="{Binding HasDueDate}" />
+                                    <TextBlock Text="Прострочено"
+                                               Foreground="Tomato"
+                                               IsVisible="{Binding IsOverdue}" />
                                     <Button Content="Завершити"
                                             Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToDoneCommand}"
                                             CommandParameter="{Binding}" />
