@@ -1,9 +1,22 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace TaskFlow.Desktop.ViewModels;
+
+public sealed record DemoBoardResponse(string Title, DemoCardResponse[] Cards);
+
+public sealed record DemoCardResponse(
+    string Title,
+    string ColumnId,
+    DateTimeOffset? DueAtUtc,
+    int Position);
 
 public sealed class CardItem(string title, DateTimeOffset? dueAtUtc = null)
     : ObservableObject
@@ -32,6 +45,13 @@ public sealed class CardItem(string title, DateTimeOffset? dueAtUtc = null)
 
 public partial class MainViewModel : ViewModelBase
 {
+    private const string DemoBoardUrl = "http://localhost:5239/api/dev/boards/demo";
+
+    private static readonly HttpClient ApiClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(5)
+    };
+
     public ObservableCollection<CardItem> Cards { get; } = new()
     {
         new("Підготувати макет"),
@@ -41,6 +61,12 @@ public partial class MainViewModel : ViewModelBase
 
     public ObservableCollection<CardItem> InProgressCards { get; } = new();
     public ObservableCollection<CardItem> DoneCards { get; } = new();
+
+    [ObservableProperty]
+    public partial string BoardTitle { get; set; } = "Дошка завдань";
+
+    [ObservableProperty]
+    public partial string BoardStatus { get; set; } = "";
 
     [ObservableProperty]
     public partial string? NewCardTitle { get; set; } = "";
@@ -69,6 +95,58 @@ public partial class MainViewModel : ViewModelBase
         foreach (var card in InProgressCards)
         {
             card.UpdateOverdueStatus(now);
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadDemoBoardAsync()
+    {
+        BoardStatus = "Завантаження…";
+
+        try
+        {
+            var board = await ApiClient.GetFromJsonAsync<DemoBoardResponse>(DemoBoardUrl);
+
+            if (board is null || string.IsNullOrWhiteSpace(board.Title) || board.Cards is null ||
+                board.Cards.Any(card => card is null ||
+                    string.IsNullOrWhiteSpace(card.Title) ||
+                    card.ColumnId is not ("todo" or "in-progress" or "done")))
+            {
+                BoardStatus = "Сервер повернув некоректні дані дошки.";
+                return;
+            }
+
+            Cards.Clear();
+            InProgressCards.Clear();
+            DoneCards.Clear();
+
+            foreach (var card in board.Cards.OrderBy(card => card.Position))
+            {
+                var column = card.ColumnId switch
+                {
+                    "in-progress" => InProgressCards,
+                    "done" => DoneCards,
+                    _ => Cards
+                };
+
+                column.Add(new CardItem(card.Title, card.DueAtUtc));
+            }
+
+            BoardTitle = board.Title;
+            RefreshOverdueStatuses();
+            BoardStatus = "Демодошку завантажено.";
+        }
+        catch (HttpRequestException)
+        {
+            BoardStatus = "Не вдалося завантажити дошку. Перевірте, чи запущено API.";
+        }
+        catch (TaskCanceledException)
+        {
+            BoardStatus = "Сервер не відповів вчасно. Спробуйте ще раз.";
+        }
+        catch (JsonException)
+        {
+            BoardStatus = "Не вдалося прочитати відповідь сервера.";
         }
     }
 

@@ -17,107 +17,100 @@
 
     <ScrollViewer HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <Grid Margin="24"
-              ColumnDefinitions="260,260,260"
-              ColumnSpacing="24">
+        <StackPanel Margin="24" Spacing="20">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding BoardTitle}" FontSize="26" FontWeight="SemiBold" />
+                <Button Content="Завантажити демодошку"
+                        Command="{Binding LoadDemoBoardCommand}" />
+                <TextBlock Text="{Binding BoardStatus}" TextWrapping="Wrap" />
+            </StackPanel>
 
-            <StackPanel Grid.Column="0" Spacing="12">
-                <TextBlock Text="До виконання"
-                           FontSize="20"
-                           FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="260,260,260"
+                  ColumnSpacing="24"
+                  IsEnabled="{Binding !LoadDemoBoardCommand.IsRunning}">
 
-                <ItemsControl ItemsSource="{Binding Cards}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CardItem">
-                            <Border Padding="12" Margin="0,0,0,8"
-                                    CornerRadius="8" BorderBrush="Gray"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding DueDateLabel}"
-                                               IsVisible="{Binding HasDueDate}" />
-                                    <TextBlock Text="Прострочено"
-                                               Foreground="Tomato"
-                                               IsVisible="{Binding IsOverdue}" />
-                                    <Button Content="У роботу"
-                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToInProgressCommand}"
-                                            CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <StackPanel Grid.Column="0" Spacing="12">
+                    <TextBlock Text="До виконання" FontSize="20" FontWeight="SemiBold" />
 
-                <TextBox PlaceholderText="Назва картки"
-                         Text="{Binding NewCardTitle, Mode=TwoWay}" />
+                    <ItemsControl ItemsSource="{Binding Cards}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CardItem">
+                                <Border Padding="12" Margin="0,0,0,8"
+                                        CornerRadius="8" BorderBrush="Gray" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DueDateLabel}"
+                                                   IsVisible="{Binding HasDueDate}" />
+                                        <TextBlock Text="Прострочено" Foreground="Tomato"
+                                                   IsVisible="{Binding IsOverdue}" />
+                                        <Button Content="У роботу"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToInProgressCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                <CheckBox Content="Вказати строк виконання"
-                          IsChecked="{Binding SetDueDate, Mode=TwoWay}" />
+                    <TextBox PlaceholderText="Назва картки"
+                             Text="{Binding NewCardTitle, Mode=TwoWay}" />
+                    <CheckBox Content="Вказати строк виконання"
+                              IsChecked="{Binding SetDueDate, Mode=TwoWay}" />
 
-                <StackPanel Spacing="8" IsVisible="{Binding SetDueDate}">
-                    <DatePicker SelectedDate="{Binding NewDueDate, Mode=TwoWay}" />
-                    <TimePicker ClockIdentifier="24HourClock"
-                                SelectedTime="{Binding NewDueTime, Mode=TwoWay}" />
+                    <StackPanel Spacing="8" IsVisible="{Binding SetDueDate}">
+                        <DatePicker SelectedDate="{Binding NewDueDate, Mode=TwoWay}" />
+                        <TimePicker ClockIdentifier="24HourClock"
+                                    SelectedTime="{Binding NewDueTime, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <Button Content="Додати картку" Command="{Binding AddCardCommand}" />
+                    <TextBlock Text="{Binding FormError}" Foreground="Tomato" TextWrapping="Wrap" />
                 </StackPanel>
 
-                <Button Content="Додати картку"
-                        Command="{Binding AddCardCommand}" />
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <TextBlock Text="У роботі" FontSize="20" FontWeight="SemiBold" />
 
-                <TextBlock Text="{Binding FormError}"
-                           Foreground="Tomato"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+                    <ItemsControl ItemsSource="{Binding InProgressCards}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CardItem">
+                                <Border Padding="12" Margin="0,0,0,8"
+                                        CornerRadius="8" BorderBrush="Gray" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DueDateLabel}"
+                                                   IsVisible="{Binding HasDueDate}" />
+                                        <TextBlock Text="Прострочено" Foreground="Tomato"
+                                                   IsVisible="{Binding IsOverdue}" />
+                                        <Button Content="Завершити"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToDoneCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
-            <StackPanel Grid.Column="1" Spacing="12">
-                <TextBlock Text="У роботі"
-                           FontSize="20"
-                           FontWeight="SemiBold" />
+                <StackPanel Grid.Column="2" Spacing="12">
+                    <TextBlock Text="Готово" FontSize="20" FontWeight="SemiBold" />
 
-                <ItemsControl ItemsSource="{Binding InProgressCards}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CardItem">
-                            <Border Padding="12" Margin="0,0,0,8"
-                                    CornerRadius="8" BorderBrush="Gray"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding DueDateLabel}"
-                                               IsVisible="{Binding HasDueDate}" />
-                                    <TextBlock Text="Прострочено"
-                                               Foreground="Tomato"
-                                               IsVisible="{Binding IsOverdue}" />
-                                    <Button Content="Завершити"
-                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToDoneCommand}"
-                                            CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+                    <ItemsControl ItemsSource="{Binding DoneCards}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CardItem">
+                                <Border Padding="12" Margin="0,0,0,8"
+                                        CornerRadius="8" BorderBrush="Gray" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DueDateLabel}"
+                                                   IsVisible="{Binding HasDueDate}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
-            <StackPanel Grid.Column="2" Spacing="12">
-                <TextBlock Text="Готово"
-                           FontSize="20"
-                           FontWeight="SemiBold" />
-
-                <ItemsControl ItemsSource="{Binding DoneCards}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CardItem">
-                            <Border Padding="12" Margin="0,0,0,8"
-                                    CornerRadius="8" BorderBrush="Gray"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding DueDateLabel}"
-                                               IsVisible="{Binding HasDueDate}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-
-        </Grid>
+            </Grid>
+        </StackPanel>
     </ScrollViewer>
 </Window>
