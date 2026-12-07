@@ -18,6 +18,11 @@ public sealed record DemoCardResponse(
     DateTimeOffset? DueAtUtc,
     int Position);
 
+public sealed record CreateDemoCardRequest(
+    string Title,
+    string ColumnId,
+    DateTimeOffset? DueAtUtc);
+
 public sealed class CardItem(string title, DateTimeOffset? dueAtUtc = null)
     : ObservableObject
 {
@@ -51,6 +56,8 @@ public partial class MainViewModel : ViewModelBase
     {
         Timeout = TimeSpan.FromSeconds(5)
     };
+
+    private bool _demoBoardLoaded;
 
     public ObservableCollection<CardItem> Cards { get; } = new()
     {
@@ -101,6 +108,12 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadDemoBoardAsync()
     {
+        if (AddCardCommand.IsRunning)
+        {
+            BoardStatus = "Зачекайте, поки картку буде збережено.";
+            return;
+        }
+
         BoardStatus = "Завантаження…";
 
         try
@@ -132,6 +145,7 @@ public partial class MainViewModel : ViewModelBase
                 column.Add(new CardItem(card.Title, card.DueAtUtc));
             }
 
+            _demoBoardLoaded = true;
             BoardTitle = board.Title;
             RefreshOverdueStatuses();
             BoardStatus = "Демодошку завантажено.";
@@ -151,10 +165,15 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AddCard()
+    private async Task AddCardAsync()
     {
         FormError = "";
-        var title = NewCardTitle?.Trim();
+
+        var enteredTitle = NewCardTitle;
+        var setDueDate = SetDueDate;
+        var selectedDate = NewDueDate;
+        var selectedTime = NewDueTime;
+        var title = enteredTitle?.Trim();
 
         if (string.IsNullOrEmpty(title))
         {
@@ -164,9 +183,9 @@ public partial class MainViewModel : ViewModelBase
 
         DateTimeOffset? dueAtUtc = null;
 
-        if (SetDueDate)
+        if (setDueDate)
         {
-            if (NewDueDate is not { } date || NewDueTime is not { } time)
+            if (selectedDate is not { } date || selectedTime is not { } time)
             {
                 FormError = "Виберіть дату й час виконання.";
                 return;
@@ -186,14 +205,66 @@ public partial class MainViewModel : ViewModelBase
                 TimeZoneInfo.ConvertTimeToUtc(localDeadline, localZone));
         }
 
-        var card = new CardItem(title, dueAtUtc);
+        var card = _demoBoardLoaded
+            ? await CreateServerCardAsync(title, dueAtUtc)
+            : new CardItem(title, dueAtUtc);
+
+        if (card is null)
+        {
+            return;
+        }
+
         card.UpdateOverdueStatus(DateTimeOffset.UtcNow);
         Cards.Add(card);
 
-        NewCardTitle = "";
-        SetDueDate = false;
-        NewDueDate = null;
-        NewDueTime = null;
+        if (NewCardTitle == enteredTitle && SetDueDate == setDueDate &&
+            NewDueDate == selectedDate && NewDueTime == selectedTime)
+        {
+            NewCardTitle = "";
+            SetDueDate = false;
+            NewDueDate = null;
+            NewDueTime = null;
+        }
+    }
+
+    private async Task<CardItem?> CreateServerCardAsync(string title, DateTimeOffset? dueAtUtc)
+    {
+        try
+        {
+            var request = new CreateDemoCardRequest(title, "todo", dueAtUtc);
+            using var response = await ApiClient.PostAsJsonAsync($"{DemoBoardUrl}/cards", request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                FormError = $"Сервер повернув помилку {(int)response.StatusCode}.";
+                return null;
+            }
+
+            var savedCard = await response.Content.ReadFromJsonAsync<DemoCardResponse>();
+
+            if (savedCard is null || string.IsNullOrWhiteSpace(savedCard.Title) ||
+                savedCard.ColumnId != "todo")
+            {
+                FormError = "Не вдалося підтвердити створення картки. Оновіть дошку перед повтором.";
+                return null;
+            }
+
+            return new CardItem(savedCard.Title, savedCard.DueAtUtc);
+        }
+        catch (HttpRequestException)
+        {
+            FormError = "Перевірте, чи запущено API, й оновіть дошку перед повтором.";
+        }
+        catch (TaskCanceledException)
+        {
+            FormError = "Сервер не відповів вчасно. Оновіть дошку перед повтором.";
+        }
+        catch (JsonException)
+        {
+            FormError = "Не вдалося прочитати відповідь сервера. Оновіть дошку перед повтором.";
+        }
+
+        return null;
     }
 
     [RelayCommand]
